@@ -24,7 +24,7 @@ import java.util.Map;
  */
 final class MeshClient implements Signaling.Listener {
     /** 除自己外最多连接的人数。每多一人，上行流量和耗电都增加一份。 */
-    static final int MAX_PEERS = 5;
+    static final int MAX_PEERS = 15;
 
     interface Listener {
         void onSignalReady();
@@ -174,7 +174,7 @@ final class MeshClient implements Signaling.Listener {
         Peer peer = screenPeer == null ? null : peers.get(screenPeer);
         if (peer != null) {
             peer.videoSender.setTrack(videoTrack, false);
-            setBitrate(peer.videoSender, 400_000);
+            setBitrate(peer.videoSender, cameraBitrate());
         }
         screenCapturer.stopCapture();
         screenCapturer.dispose();
@@ -309,6 +309,7 @@ final class MeshClient implements Signaling.Listener {
         setBitrate(peer.videoSender, 400_000);
 
         peers.put(id, peer);
+        balanceBitrate();
         listener.onPeerJoined(id);
         return peer;
     }
@@ -318,6 +319,17 @@ final class MeshClient implements Signaling.Listener {
         if (peer == null) return;
         listener.onPeerLeft(id);
         peer.dispose();
+        balanceBitrate();
+    }
+
+    private int cameraBitrate() {
+        return Math.max(120_000, Math.min(400_000, 2_000_000 / Math.max(1, peers.size())));
+    }
+
+    private void balanceBitrate() {
+        for (Peer peer : peers.values()) {
+            if (!peer.id.equals(screenPeer)) setBitrate(peer.videoSender, cameraBitrate());
+        }
     }
 
     private void offer(Peer peer, boolean restart) {

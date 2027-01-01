@@ -53,6 +53,12 @@
                 android:paddingStart="16dp" android:paddingEnd="16dp"
                 android:background="@drawable/bg_input" android:hint="输入 12 位会议号"
                 android:inputType="number" android:maxLength="12" android:textSize="16sp" />
+            <EditText android:id="@+id/etMax"
+                android:layout_width="match_parent" android:layout_height="52dp"
+                android:layout_marginBottom="8dp"
+                android:paddingStart="16dp" android:paddingEnd="16dp"
+                android:background="@drawable/bg_input" android:hint="人数上限 2–16（创建者设置，默认 6）"
+                android:inputType="number" android:maxLength="2" android:textSize="15sp" />
             <Switch android:id="@+id/cbMic"
                 android:layout_width="match_parent" android:layout_height="48dp"
                 android:checked="true" android:text="开启麦克风" android:textSize="15sp" />

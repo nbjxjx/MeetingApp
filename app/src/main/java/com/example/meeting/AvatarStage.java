@@ -38,7 +38,7 @@ public class AvatarStage extends View {
     protected void onDraw(Canvas canvas) {
         int count = names.size();
         if (count == 0) return;
-        int columns = count == 1 ? 1 : count <= 4 ? 2 : 3;
+        int columns = count == 1 ? 1 : count <= 4 ? 2 : count <= 9 ? 3 : 4;
         int rows = (count + columns - 1) / columns;
         float cellW = getWidth() / (float) columns;
         float cellH = Math.min(getHeight() / (float) rows, cellW * 1.35f);

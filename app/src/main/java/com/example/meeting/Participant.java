@@ -10,6 +10,7 @@ final class Participant {
     boolean mic = true;
     boolean cam = true;
     boolean host;
+    boolean admitted;
     VideoTrack track;
     VideoTile tile;
 

@@ -49,6 +49,7 @@ public class MeetingActivity extends Activity {
     private Participant me;
     private boolean speaker = true;
     private boolean joined;
+    private int limit;
     private long joinedAt;
     private int unread;
     private LinearLayout grid;
@@ -64,6 +65,8 @@ public class MeetingActivity extends Activity {
         me.mic = getIntent().getBooleanExtra("mic", true);
         me.cam = getIntent().getBooleanExtra("cam", true);
         me.host = getIntent().getBooleanExtra("host", false);
+        limit = getIntent().getIntExtra("max", 6);
+        me.admitted = true;
         members.put("", me);
         grid = findViewById(R.id.grid);
 
@@ -170,7 +173,8 @@ public class MeetingActivity extends Activity {
     private void sendState() {
         try {
             send(new JSONObject().put("type", "state").put("name", me.name)
-                    .put("mic", me.mic).put("cam", me.cam).put("host", me.host));
+                    .put("mic", me.mic).put("cam", me.cam).put("host", me.host)
+                    .put("age", joined ? (SystemClock.elapsedRealtime() - joinedAt) / 1000 : 0));
         } catch (JSONException ignored) {
         }
     }
@@ -195,6 +199,7 @@ public class MeetingActivity extends Activity {
                 p.mic = json.optBoolean("mic", true);
                 p.cam = json.optBoolean("cam", true);
                 p.host = json.optBoolean("host", false);
+                if (me.host && !p.admitted) admit(p, json.optLong("age"));
             } else if ("chat".equals(json.optString("type"))) {
                 appendChat(p.name, json.optString("text"));
                 if (chatList == null) unread++;
@@ -218,6 +223,10 @@ public class MeetingActivity extends Activity {
                 applyCam();
                 toast("管理员已关闭你的摄像头");
                 break;
+            case "host_full":
+                toast("会议人数已满");
+                finish();
+                return;
             case "host_remove":
                 toast("你已被管理员移出会议");
                 finish();
@@ -231,6 +240,36 @@ public class MeetingActivity extends Activity {
         }
         sendState();
         refresh();
+    }
+
+    /** 管理员执行人数上限：只拒绝刚进来的人，已在会议中的不受影响。 */
+    private void admit(Participant p, long age) {
+        int admitted = 0;
+        for (Participant other : members.values()) {
+            if (other.admitted) admitted++;
+        }
+        if (admitted >= limit && age < 20) command(p.id, "host_full");
+        else p.admitted = true;
+    }
+
+    private void changeLimit() {
+        EditText input = new EditText(this);
+        input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        input.setText(String.valueOf(limit));
+        new AlertDialog.Builder(this)
+                .setTitle("人数上限（2–16）")
+                .setView(input)
+                .setPositiveButton("确定", (d, w) -> {
+                    try {
+                        limit = Math.max(2, Math.min(MeshClient.MAX_PEERS + 1,
+                                Integer.parseInt(input.getText().toString())));
+                        toast("上限已改为 " + limit + " 人，已在会议中的成员不受影响");
+                    } catch (NumberFormatException e) {
+                        toast("请输入数字");
+                    }
+                })
+                .setNegativeButton("取消", null)
+                .show();
     }
 
     private void command(String id, String type) {
@@ -398,7 +437,7 @@ public class MeetingActivity extends Activity {
 
         boolean landscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
         int count = shown.size();
-        int columns = count <= 1 ? 1 : count == 2 ? (landscape ? 2 : 1) : count <= 4 ? 2 : 3;
+        int columns = count <= 1 ? 1 : count == 2 ? (landscape ? 2 : 1) : count <= 4 ? 2 : count <= 9 ? 3 : 4;
         LinearLayout row = null;
         for (int i = 0; i < count; i++) {
             if (i % columns == 0) {
@@ -500,6 +539,10 @@ public class MeetingActivity extends Activity {
             muteAll.setText("全员静音（点成员可单独管理）");
             muteAll.setOnClickListener(v -> command(null, "host_mute"));
             list.addView(muteAll);
+            Button max = new Button(this);
+            max.setText("修改人数上限（当前 " + limit + "）");
+            max.setOnClickListener(v -> changeLimit());
+            list.addView(max);
         }
         Sheet.create(this, "成员（" + members.size() + "）", scroll).show();
     }

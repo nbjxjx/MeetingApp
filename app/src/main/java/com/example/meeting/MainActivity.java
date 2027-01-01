@@ -18,7 +18,7 @@ import java.util.List;
 public class MainActivity extends Activity {
     private static final int REQ_PERMISSION = 1;
 
-    private EditText etName, etRoom;
+    private EditText etName, etRoom, etMax;
     private CompoundButton cbMic, cbCam;
     private String pendingRoom;
 
@@ -28,6 +28,8 @@ public class MainActivity extends Activity {
         setContentView(R.layout.activity_main);
         etName = findViewById(R.id.etName);
         etRoom = findViewById(R.id.etRoom);
+        etMax = findViewById(R.id.etMax);
+        etMax.setText(String.valueOf(prefs().getInt("max", 6)));
         cbMic = findViewById(R.id.cbMic);
         cbCam = findViewById(R.id.cbCam);
         etName.setText(prefs().getString("name", Build.MODEL));
@@ -99,9 +101,17 @@ public class MainActivity extends Activity {
     private void openMeeting() {
         String name = etName.getText().toString().trim();
         if (name.isEmpty()) name = "参会者";
-        prefs().edit().putString("name", name).putString("room", pendingRoom).apply();
+        int max = 6;
+        try {
+            max = Integer.parseInt(etMax.getText().toString().trim());
+        } catch (NumberFormatException ignored) {
+        }
+        max = Math.max(2, Math.min(MeshClient.MAX_PEERS + 1, max));
+        etMax.setText(String.valueOf(max));
+        prefs().edit().putInt("max", max).putString("name", name).putString("room", pendingRoom).apply();
         startActivity(new Intent(this, MeetingActivity.class)
                 .putExtra("room", pendingRoom)
+                .putExtra("max", max)
                 .putExtra("host", pendingRoom.equals(prefs().getString("hosted", "")))
                 .putExtra("name", name)
                 .putExtra("mic", cbMic.isChecked())
