@@ -49,6 +49,8 @@ final class RemoteAssist {
     private String pending;      // 我同意了谁，等待系统授权
     private String controlledBy; // 谁正在控制我
     private AlertDialog consent;
+    private String consentFrom;
+    private boolean waitingAccessibility;
     private Dialog viewer;
     private SurfaceViewRenderer screen;
 
@@ -162,6 +164,7 @@ final class RemoteAssist {
     // ---------- 被控端 ----------
 
     private void ask(String id) {
+        consentFrom = id;
         consent = new AlertDialog.Builder(activity)
                 .setTitle(nameOf(id) + " 请求控制你的手机")
                 .setMessage("对方将看到你的整个屏幕（含通知和输入内容），并能点击和滑动。\n\n"
@@ -198,6 +201,7 @@ final class RemoteAssist {
     private void proceed() {
         if (pending == null) return;
         if (RemoteControlService.instance == null) {
+            waitingAccessibility = true;
             new AlertDialog.Builder(activity)
                     .setTitle("还需开启无障碍权限")
                     .setMessage("在无障碍设置中开启“云会议”，然后返回本应用。\n\n"
@@ -219,22 +223,19 @@ final class RemoteAssist {
         activity.startActivityForResult(capture, REQ_SCREEN);
     }
 
-    /** 从无障碍设置返回后继续。 */
+    /** 仅在等待用户开启无障碍时，返回本应用后继续。 */
     void onResume() {
-        if (pending != null && RemoteControlService.instance != null) ui.post(this::proceedOnce);
-    }
-
-    private boolean requesting;
-
-    private void proceedOnce() {
-        if (!requesting) {
-            requesting = true;
-            proceed();
-        }
+        if (!waitingAccessibility) return;
+        // 服务连接可能稍慢于界面恢复
+        ui.postDelayed(() -> {
+            if (waitingAccessibility) {
+                waitingAccessibility = false;
+                proceed();
+            }
+        }, 600);
     }
 
     void onScreenResult(int result, Intent data) {
-        requesting = false;
         String id = pending;
         if (id == null) return;
         if (result != Activity.RESULT_OK || data == null) {
@@ -355,7 +356,7 @@ final class RemoteAssist {
             stop(false);
             toast("远程协助已结束");
         }
-        if (consent != null) {
+        if (consent != null && id.equals(consentFrom)) {
             consent.dismiss();
             consent = null;
         }
@@ -372,7 +373,7 @@ final class RemoteAssist {
         boolean preparing = pending != null;
         Participant target = controlling == null ? null : members.get(controlling);
         asked = controlling = pending = controlledBy = null;
-        requesting = false;
+        waitingAccessibility = false;
 
         if (notify && other != null) send(other, message(preparing ? "ctl_reject" : "ctl_stop"));
         if (sharing || preparing) {
