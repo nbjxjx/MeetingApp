@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center_vertical"
+    android:padding="32dp">
+
+    <TextView
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center" android:text="@string/app_name"
+        android:textSize="32sp" android:textStyle="bold"
+        android:layout_marginBottom="32dp" />
+
+    <EditText
+        android:id="@+id/etName"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:hint="你的昵称" android:inputType="textPersonName" android:maxLength="16" />
+
+    <EditText
+        android:id="@+id/etRoom"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:hint="12 位会议号" android:inputType="number" android:maxLength="12" />
+
+    <CheckBox
+        android:id="@+id/cbMic"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:checked="true" android:text="入会时开启麦克风" />
+
+    <CheckBox
+        android:id="@+id/cbCam"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:checked="true" android:text="入会时开启摄像头" />
+
+    <Button
+        android:id="@+id/btnJoin"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="24dp" android:text="加入会议" />
+
+    <Button
+        android:id="@+id/btnQuick"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="快速会议" />
+</LinearLayout>

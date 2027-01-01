@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="#111111">
+
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="56dp"
+        android:gravity="center_vertical" android:paddingStart="12dp" android:paddingEnd="8dp">
+        <TextView
+            android:id="@+id/tvTitle"
+            android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:textColor="#FFFFFF" android:textSize="14sp" />
+        <Button android:id="@+id/btnInvite" style="?android:attr/borderlessButtonStyle"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="邀请" android:textColor="#FFFFFF" />
+        <Button android:id="@+id/btnLeave" style="?android:attr/borderlessButtonStyle"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="离开" android:textColor="#FF5555" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/grid"
+        android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:orientation="vertical" />
+
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="64dp">
+        <Button android:id="@+id/btnMic" style="@style/Tool" />
+        <Button android:id="@+id/btnCam" style="@style/Tool" />
+        <Button android:id="@+id/btnFlip" style="@style/Tool" android:text="翻转" />
+        <Button android:id="@+id/btnSpeaker" style="@style/Tool" />
+        <Button android:id="@+id/btnChat" style="@style/Tool" android:text="聊天" />
+        <Button android:id="@+id/btnMembers" style="@style/Tool" android:text="成员" />
+    </LinearLayout>
+</LinearLayout>
