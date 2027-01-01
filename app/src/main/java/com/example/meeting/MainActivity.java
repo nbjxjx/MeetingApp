@@ -7,7 +7,7 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
-import android.widget.CheckBox;
+import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.Toast;
 
@@ -19,7 +19,7 @@ public class MainActivity extends Activity {
     private static final int REQ_PERMISSION = 1;
 
     private EditText etName, etRoom;
-    private CheckBox cbMic, cbCam;
+    private CompoundButton cbMic, cbCam;
     private String pendingRoom;
 
     @Override
@@ -40,6 +40,11 @@ public class MainActivity extends Activity {
                 return;
             }
             start(room);
+        });
+        findViewById(R.id.btnJoinTop).setOnClickListener(v -> {
+            etRoom.setText("");
+            etRoom.requestFocus();
+            getSystemService(android.view.inputmethod.InputMethodManager.class).showSoftInput(etRoom, 0);
         });
         findViewById(R.id.btnQuick).setOnClickListener(v -> {
             SecureRandom random = new SecureRandom();

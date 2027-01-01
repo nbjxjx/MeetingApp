@@ -2,17 +2,22 @@ package com.example.meeting;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.Intent;
 import android.content.res.Configuration;
+import android.graphics.Color;
 import android.media.AudioManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -34,7 +39,9 @@ public class MeetingActivity extends Activity {
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final Map<String, Participant> members = new LinkedHashMap<>();
-    private final StringBuilder chatLog = new StringBuilder();
+    private final List<String[]> messages = new ArrayList<>();
+    private LinearLayout chatList;
+    private ScrollView chatScroll;
 
     private MeshClient client;
     private String room;
@@ -43,7 +50,6 @@ public class MeetingActivity extends Activity {
     private boolean joined;
     private long joinedAt;
     private int unread;
-    private TextView chatView;
     private LinearLayout grid;
 
     @Override
@@ -180,7 +186,7 @@ public class MeetingActivity extends Activity {
                 p.cam = json.optBoolean("cam", true);
             } else if ("chat".equals(json.optString("type"))) {
                 appendChat(p.name, json.optString("text"));
-                if (chatView == null) unread++;
+                if (chatList == null) unread++;
             }
             refresh();
         } catch (JSONException ignored) {
@@ -188,8 +194,37 @@ public class MeetingActivity extends Activity {
     }
 
     private void appendChat(String name, String text) {
-        chatLog.append(name).append("：").append(text).append('\n');
-        if (chatView != null) chatView.setText(chatLog);
+        String[] message = {name, text};
+        messages.add(message);
+        if (chatList != null) {
+            addBubble(message);
+            chatScroll.post(() -> chatScroll.fullScroll(ScrollView.FOCUS_DOWN));
+        }
+    }
+
+    /** name 为 null 表示自己发的消息。 */
+    private void addBubble(String[] message) {
+        boolean mine = message[0] == null;
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setGravity(mine ? Gravity.END : Gravity.START);
+        row.setPadding(0, Sheet.dp(this, 6), 0, Sheet.dp(this, 6));
+        if (!mine) {
+            TextView name = new TextView(this);
+            name.setText(message[0]);
+            name.setTextSize(11);
+            name.setTextColor(Color.GRAY);
+            row.addView(name, new LinearLayout.LayoutParams(-2, -2));
+        }
+        TextView bubble = new TextView(this);
+        bubble.setText(message[1]);
+        bubble.setTextSize(15);
+        bubble.setTextColor(mine ? Color.WHITE : Color.rgb(29, 33, 41));
+        bubble.setBackgroundResource(mine ? R.drawable.bg_bubble_me : R.drawable.bg_bubble);
+        bubble.setPadding(Sheet.dp(this, 12), Sheet.dp(this, 8), Sheet.dp(this, 12), Sheet.dp(this, 8));
+        bubble.setMaxWidth(getResources().getDisplayMetrics().widthPixels * 3 / 4);
+        row.addView(bubble, new LinearLayout.LayoutParams(-2, -2));
+        chatList.addView(row, new LinearLayout.LayoutParams(-1, -2));
     }
 
     // ---------- 界面 ----------
@@ -238,12 +273,27 @@ public class MeetingActivity extends Activity {
     }
 
     private void refresh() {
-        ((Button) findViewById(R.id.btnMic)).setText(me.mic ? "静音" : "解除静音");
-        ((Button) findViewById(R.id.btnCam)).setText(me.cam ? "关视频" : "开视频");
-        ((Button) findViewById(R.id.btnSpeaker)).setText(speaker ? "扬声器" : "听筒");
-        ((Button) findViewById(R.id.btnChat)).setText(unread > 0 ? "聊天(" + unread + ")" : "聊天");
-        ((Button) findViewById(R.id.btnMembers)).setText("成员(" + members.size() + ")");
+        tool(R.id.btnMicIcon, R.id.btnMicText, me.mic ? R.drawable.ic_mic : R.drawable.ic_mic_off,
+                me.mic ? "静音" : "解除静音", me.mic);
+        tool(R.id.btnCamIcon, R.id.btnCamText, me.cam ? R.drawable.ic_cam : R.drawable.ic_cam_off,
+                me.cam ? "关视频" : "开视频", me.cam);
+        findViewById(R.id.btnSpeaker).setAlpha(speaker ? 1f : 0.4f);
+        badge(R.id.btnChatBadge, unread);
+        ((TextView) findViewById(R.id.btnMembersText)).setText("成员(" + members.size() + ")");
         layoutGrid();
+    }
+
+    private void tool(int iconId, int textId, int image, String label, boolean on) {
+        ImageView icon = findViewById(iconId);
+        icon.setImageResource(image);
+        icon.setColorFilter(on ? Color.WHITE : Color.rgb(229, 72, 77));
+        ((TextView) findViewById(textId)).setText(label);
+    }
+
+    private void badge(int id, int count) {
+        TextView view = findViewById(id);
+        view.setText(count > 99 ? "99+" : String.valueOf(count));
+        view.setVisibility(count > 0 ? View.VISIBLE : View.GONE);
     }
 
     private void layoutGrid() {
@@ -296,57 +346,86 @@ public class MeetingActivity extends Activity {
         refresh();
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(48, 24, 48, 0);
 
-        chatView = new TextView(this);
-        chatView.setText(chatLog);
-        ScrollView scroll = new ScrollView(this);
-        scroll.addView(chatView);
-        box.addView(scroll, new LinearLayout.LayoutParams(-1,
-                getResources().getDisplayMetrics().heightPixels / 3));
+        chatList = new LinearLayout(this);
+        chatList.setOrientation(LinearLayout.VERTICAL);
+        chatScroll = new ScrollView(this);
+        chatScroll.addView(chatList);
+        box.addView(chatScroll, new LinearLayout.LayoutParams(-1,
+                getResources().getDisplayMetrics().heightPixels * 2 / 5));
+        for (String[] message : messages) addBubble(message);
+        chatScroll.post(() -> chatScroll.fullScroll(ScrollView.FOCUS_DOWN));
 
+        LinearLayout bar = new LinearLayout(this);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
         EditText input = new EditText(this);
-        input.setHint("输入消息");
+        input.setHint("说点什么…");
         input.setMaxLines(3);
+        input.setTextColor(Color.rgb(29, 33, 41));
+        input.setHintTextColor(Color.GRAY);
+        input.setBackgroundResource(R.drawable.bg_input);
+        input.setPadding(Sheet.dp(this, 14), Sheet.dp(this, 10), Sheet.dp(this, 14), Sheet.dp(this, 10));
         input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(200)});
-        box.addView(input);
+        bar.addView(input, new LinearLayout.LayoutParams(0, -2, 1));
+        Button send = new Button(this);
+        send.setText("发送");
+        send.setTextColor(Color.WHITE);
+        send.setBackgroundResource(R.drawable.bg_primary);
+        LinearLayout.LayoutParams sendParams = new LinearLayout.LayoutParams(Sheet.dp(this, 72), Sheet.dp(this, 42));
+        sendParams.setMarginStart(Sheet.dp(this, 8));
+        bar.addView(send, sendParams);
+        box.addView(bar);
 
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("会议聊天")
-                .setView(box)
-                .setPositiveButton("发送", null)
-                .setNegativeButton("关闭", null)
-                .create();
-        dialog.setOnDismissListener(d -> chatView = null);
-        dialog.show();
-        // 覆盖默认行为，发送后不关闭对话框
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+        send.setOnClickListener(v -> {
             String text = input.getText().toString().trim();
             if (text.isEmpty()) return;
             try {
                 if (send(new JSONObject().put("type", "chat").put("name", me.name).put("text", text))) {
-                    appendChat("我", text);
+                    appendChat(null, text);
                     input.setText("");
-                    scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
                 } else {
                     toast("发送失败，请稍后再试");
                 }
             } catch (JSONException ignored) {
             }
         });
+
+        Dialog dialog = Sheet.create(this, "聊天", box);
+        dialog.setOnDismissListener(d -> {
+            chatList = null;
+            chatScroll = null;
+        });
+        dialog.show();
     }
 
     private void showMembers() {
-        List<String> lines = new ArrayList<>();
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
         for (Participant p : members.values()) {
-            lines.add(p.name + (p == me ? "（我）" : "")
-                    + "  " + (p.mic ? "🎤" : "🔇") + (p.cam ? " 📷" : ""));
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            TextView name = new TextView(this);
+            name.setText(p.name + (p == me ? "（我）" : "") + p.status);
+            name.setTextColor(Color.rgb(29, 33, 41));
+            name.setTextSize(15);
+            row.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
+            row.addView(stateIcon(p.mic ? R.drawable.ic_mic : R.drawable.ic_mic_off, p.mic));
+            row.addView(stateIcon(p.cam ? R.drawable.ic_cam : R.drawable.ic_cam_off, p.cam));
+            list.addView(row, new LinearLayout.LayoutParams(-1, Sheet.dp(this, 52)));
         }
-        new AlertDialog.Builder(this)
-                .setTitle("成员（" + members.size() + "）")
-                .setItems(lines.toArray(new String[0]), null)
-                .setPositiveButton("关闭", null)
-                .show();
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(list);
+        Sheet.create(this, "成员（" + members.size() + "）", scroll).show();
+    }
+
+    private ImageView stateIcon(int image, boolean on) {
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(image);
+        icon.setColorFilter(on ? Color.rgb(134, 144, 156) : Color.rgb(229, 72, 77));
+        int pad = Sheet.dp(this, 8);
+        icon.setPadding(pad, pad, pad, pad);
+        icon.setLayoutParams(new LinearLayout.LayoutParams(Sheet.dp(this, 38), Sheet.dp(this, 38)));
+        return icon;
     }
 
     private final Runnable clock = new Runnable() {
@@ -357,7 +436,7 @@ public class MeetingActivity extends Activity {
                 long s = (SystemClock.elapsedRealtime() - joinedAt) / 1000;
                 time = String.format(Locale.US, "%02d:%02d:%02d", s / 3600, s / 60 % 60, s % 60);
             }
-            ((TextView) findViewById(R.id.tvTitle)).setText("会议号 " + room + "\n" + time);
+            ((TextView) findViewById(R.id.tvTitle)).setText(room.replaceAll("(.{4})(?!$)", "$1 ") + "\n" + time);
             ui.postDelayed(this, 1000);
         }
     };

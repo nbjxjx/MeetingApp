@@ -1,37 +1,67 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:background="#111111">
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/dark">
 
-    <LinearLayout
-        android:layout_width="match_parent" android:layout_height="56dp"
-        android:gravity="center_vertical" android:paddingStart="12dp" android:paddingEnd="8dp">
-        <TextView
-            android:id="@+id/tvTitle"
-            android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_weight="1" android:textColor="#FFFFFF" android:textSize="14sp" />
-        <Button android:id="@+id/btnInvite" style="?android:attr/borderlessButtonStyle"
+    <RelativeLayout android:layout_width="match_parent" android:layout_height="60dp"
+        android:background="@color/bar" android:paddingStart="8dp" android:paddingEnd="12dp">
+        <ImageView android:id="@+id/btnSpeaker"
+            android:layout_width="44dp" android:layout_height="44dp" android:padding="10dp"
+            android:layout_centerVertical="true" android:src="@drawable/ic_speaker"
+            android:contentDescription="扬声器" />
+        <ImageView android:id="@+id/btnFlip"
+            android:layout_width="44dp" android:layout_height="44dp" android:padding="10dp"
+            android:layout_toEndOf="@id/btnSpeaker" android:layout_centerVertical="true"
+            android:src="@drawable/ic_flip" android:contentDescription="翻转摄像头" />
+        <TextView android:id="@+id/tvTitle"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="邀请" android:textColor="#FFFFFF" />
-        <Button android:id="@+id/btnLeave" style="?android:attr/borderlessButtonStyle"
-            android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="离开" android:textColor="#FF5555" />
-    </LinearLayout>
+            android:layout_centerInParent="true" android:gravity="center"
+            android:textColor="#FFFFFF" android:textSize="13sp" />
+        <TextView android:id="@+id/btnLeave"
+            android:layout_width="wrap_content" android:layout_height="32dp"
+            android:layout_alignParentEnd="true" android:layout_centerVertical="true"
+            android:gravity="center" android:paddingStart="16dp" android:paddingEnd="16dp"
+            android:background="@drawable/bg_leave" android:text="离开"
+            android:textColor="#FFFFFF" android:textSize="13sp" />
+    </RelativeLayout>
 
-    <LinearLayout
-        android:id="@+id/grid"
+    <LinearLayout android:id="@+id/grid"
         android:layout_width="match_parent" android:layout_height="0dp"
-        android:layout_weight="1" android:orientation="vertical" />
+        android:layout_weight="1" android:orientation="vertical" android:padding="2dp" />
 
-    <LinearLayout
-        android:layout_width="match_parent" android:layout_height="64dp">
-        <Button android:id="@+id/btnMic" style="@style/Tool" />
-        <Button android:id="@+id/btnCam" style="@style/Tool" />
-        <Button android:id="@+id/btnFlip" style="@style/Tool" android:text="翻转" />
-        <Button android:id="@+id/btnSpeaker" style="@style/Tool" />
-        <Button android:id="@+id/btnChat" style="@style/Tool" android:text="聊天" />
-        <Button android:id="@+id/btnMembers" style="@style/Tool" android:text="成员" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="68dp"
+        android:background="@color/bar">
+        <LinearLayout android:id="@+id/btnMic" style="@style/Tool">
+            <ImageView android:id="@+id/btnMicIcon" style="@style/ToolIcon" android:src="@drawable/ic_mic" />
+            <TextView android:id="@+id/btnMicText" style="@style/ToolText" android:text="静音" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/btnCam" style="@style/Tool">
+            <ImageView android:id="@+id/btnCamIcon" style="@style/ToolIcon" android:src="@drawable/ic_cam" />
+            <TextView android:id="@+id/btnCamText" style="@style/ToolText" android:text="关视频" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/btnInvite" style="@style/Tool">
+            <ImageView android:id="@+id/btnInviteIcon" style="@style/ToolIcon" android:src="@drawable/ic_invite" />
+            <TextView android:id="@+id/btnInviteText" style="@style/ToolText" android:text="邀请" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/btnMembers" style="@style/Tool">
+            <FrameLayout android:layout_width="48dp" android:layout_height="28dp">
+                <ImageView android:id="@+id/btnMembersIcon" style="@style/ToolIcon" android:layout_gravity="center" android:src="@drawable/ic_members" />
+                <TextView android:id="@+id/btnMembersBadge" android:layout_width="wrap_content" android:layout_height="16dp"
+                    android:layout_gravity="top|end" android:minWidth="16dp" android:gravity="center"
+                    android:paddingStart="4dp" android:paddingEnd="4dp" android:background="@drawable/bg_badge"
+                    android:textColor="#FFFFFF" android:textSize="10sp" android:visibility="gone" />
+            </FrameLayout>
+            <TextView android:id="@+id/btnMembersText" style="@style/ToolText" android:text="成员" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/btnChat" style="@style/Tool">
+            <FrameLayout android:layout_width="48dp" android:layout_height="28dp">
+                <ImageView android:id="@+id/btnChatIcon" style="@style/ToolIcon" android:layout_gravity="center" android:src="@drawable/ic_chat" />
+                <TextView android:id="@+id/btnChatBadge" android:layout_width="wrap_content" android:layout_height="16dp"
+                    android:layout_gravity="top|end" android:minWidth="16dp" android:gravity="center"
+                    android:paddingStart="4dp" android:paddingEnd="4dp" android:background="@drawable/bg_badge"
+                    android:textColor="#FFFFFF" android:textSize="10sp" android:visibility="gone" />
+            </FrameLayout>
+            <TextView android:id="@+id/btnChatText" style="@style/ToolText" android:text="聊天" />
+        </LinearLayout>
     </LinearLayout>
 </LinearLayout>

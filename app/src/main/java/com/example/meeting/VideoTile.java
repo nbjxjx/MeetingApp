@@ -2,6 +2,7 @@ package com.example.meeting;
 
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -14,6 +15,7 @@ import org.webrtc.SurfaceViewRenderer;
 /** 单个视频窗格：画面、关闭摄像头时的占位、昵称标签。 */
 final class VideoTile extends FrameLayout {
     final SurfaceViewRenderer video;
+    private final FrameLayout cover;
     private final TextView placeholder;
     private final TextView label;
     private boolean released;
@@ -25,12 +27,20 @@ final class VideoTile extends FrameLayout {
         video.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL);
         addView(video, new LayoutParams(-1, -1, Gravity.CENTER));
 
+        cover = new FrameLayout(context);
+        cover.setBackgroundColor(Color.rgb(38, 41, 48));
+        addView(cover, new LayoutParams(-1, -1));
+
         placeholder = new TextView(context);
         placeholder.setGravity(Gravity.CENTER);
         placeholder.setTextColor(Color.WHITE);
-        placeholder.setTextSize(36);
-        placeholder.setBackgroundColor(Color.rgb(40, 44, 52));
-        addView(placeholder, new LayoutParams(-1, -1));
+        placeholder.setTextSize(28);
+        GradientDrawable circle = new GradientDrawable();
+        circle.setShape(GradientDrawable.OVAL);
+        circle.setColor(Color.rgb(22, 119, 255));
+        placeholder.setBackground(circle);
+        int size = Math.round(72 * context.getResources().getDisplayMetrics().density);
+        cover.addView(placeholder, new LayoutParams(size, size, Gravity.CENTER));
 
         label = new TextView(context);
         label.setTextColor(Color.WHITE);
@@ -44,7 +54,7 @@ final class VideoTile extends FrameLayout {
         boolean self = p.id.isEmpty();
         label.setText((p.mic ? "" : "🔇 ") + p.name + (self ? "（我）" : "") + p.status);
         placeholder.setText(p.name.isEmpty() ? "?" : p.name.substring(0, p.name.offsetByCodePoints(0, 1)));
-        placeholder.setVisibility(p.cam ? View.GONE : View.VISIBLE);
+        cover.setVisibility(p.cam ? View.GONE : View.VISIBLE);
     }
 
     void release() {
