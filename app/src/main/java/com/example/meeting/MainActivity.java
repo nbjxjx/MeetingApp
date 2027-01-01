@@ -41,6 +41,11 @@ public class MainActivity extends Activity {
             }
             start(room);
         });
+        findViewById(R.id.btnDisclaimer).setOnClickListener(v -> Disclaimer.show(this, false, () -> { }));
+        if (!prefs().getBoolean("agreed", false)) {
+            Disclaimer.show(this, true, () -> prefs().edit().putBoolean("agreed", true).apply());
+        }
+
         findViewById(R.id.btnJoinTop).setOnClickListener(v -> {
             etRoom.setText("");
             etRoom.requestFocus();
@@ -52,6 +57,8 @@ public class MainActivity extends Activity {
             for (int i = 0; i < 12; i++) digits.append(random.nextInt(10));
             String room = digits.toString();
             etRoom.setText(room);
+            // 自己创建的会议号记下来，重进仍是管理员
+            prefs().edit().putString("hosted", room).apply();
             start(room);
         });
     }
@@ -95,6 +102,7 @@ public class MainActivity extends Activity {
         prefs().edit().putString("name", name).putString("room", pendingRoom).apply();
         startActivity(new Intent(this, MeetingActivity.class)
                 .putExtra("room", pendingRoom)
+                .putExtra("host", pendingRoom.equals(prefs().getString("hosted", "")))
                 .putExtra("name", name)
                 .putExtra("mic", cbMic.isChecked())
                 .putExtra("cam", cbCam.isChecked()));

@@ -9,6 +9,7 @@ final class Participant {
     String status = "";
     boolean mic = true;
     boolean cam = true;
+    boolean host;
     VideoTrack track;
     VideoTile tile;
 

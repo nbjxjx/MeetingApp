@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">云会议</string>
+    <string name="remote_desc">仅在你同意远程协助期间，代对方执行点击、滑动、返回等操作。不读取屏幕文字。协助结束后可随时在此关闭。</string>
 </resources>

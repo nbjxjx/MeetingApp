@@ -44,6 +44,7 @@ public class MeetingActivity extends Activity {
     private ScrollView chatScroll;
 
     private MeshClient client;
+    private RemoteAssist assist;
     private String room;
     private Participant me;
     private boolean speaker = true;
@@ -62,6 +63,7 @@ public class MeetingActivity extends Activity {
         me = new Participant("", getIntent().getStringExtra("name"));
         me.mic = getIntent().getBooleanExtra("mic", true);
         me.cam = getIntent().getBooleanExtra("cam", true);
+        me.host = getIntent().getBooleanExtra("host", false);
         members.put("", me);
         grid = findViewById(R.id.grid);
 
@@ -84,13 +86,13 @@ public class MeetingActivity extends Activity {
         applySpeaker();
 
         client = new MeshClient(getApplicationContext(), room, events);
+        assist = new RemoteAssist(this, client, members);
         me.tile = new VideoTile(this, client.eglContext());
         client.start(me.tile.video);
         applyMic();
         applyCam();
 
-        Intent service = new Intent(this, MeetingService.class);
-        startForegroundService(service);
+        MeetingService.start(this, false, null);
     }
 
     private final MeshClient.Listener events = new MeshClient.Listener() {
@@ -110,6 +112,7 @@ public class MeetingActivity extends Activity {
 
         @Override
         public void onPeerLeft(String id) {
+            assist.onPeerLeft(id);
             Participant p = members.remove(id);
             refresh();
             if (p != null && p.tile != null) {
@@ -136,6 +139,7 @@ public class MeetingActivity extends Activity {
 
         @Override
         public void onPeerFailed(String id) {
+            assist.onPeerLeft(id);
             member(id).status = "（直连失败）";
             refresh();
             toast("与一位成员打洞失败，可换 Wi-Fi 或开启 IPv6 后重进");
@@ -166,7 +170,7 @@ public class MeetingActivity extends Activity {
     private void sendState() {
         try {
             send(new JSONObject().put("type", "state").put("name", me.name)
-                    .put("mic", me.mic).put("cam", me.cam));
+                    .put("mic", me.mic).put("cam", me.cam).put("host", me.host));
         } catch (JSONException ignored) {
         }
     }
@@ -179,11 +183,18 @@ public class MeetingActivity extends Activity {
         try {
             JSONObject json = new JSONObject(text);
             Participant p = member(id);
+            if (assist.handle(id, json)) return;
+            if (json.optString("type").startsWith("host_")) {
+                // 只听从管理员
+                if (p.host) obey(json.optString("type"));
+                return;
+            }
             p.name = json.optString("name", p.name);
             if (p.name.isEmpty()) p.name = "参会者";
             if ("state".equals(json.optString("type"))) {
                 p.mic = json.optBoolean("mic", true);
                 p.cam = json.optBoolean("cam", true);
+                p.host = json.optBoolean("host", false);
             } else if ("chat".equals(json.optString("type"))) {
                 appendChat(p.name, json.optString("text"));
                 if (chatList == null) unread++;
@@ -191,6 +202,53 @@ public class MeetingActivity extends Activity {
             refresh();
         } catch (JSONException ignored) {
         }
+    }
+
+    // ---------- 管理员指令 ----------
+
+    private void obey(String type) {
+        switch (type) {
+            case "host_mute":
+                me.mic = false;
+                applyMic();
+                toast("管理员已将你静音");
+                break;
+            case "host_cam_off":
+                me.cam = false;
+                applyCam();
+                toast("管理员已关闭你的摄像头");
+                break;
+            case "host_remove":
+                toast("你已被管理员移出会议");
+                finish();
+                return;
+            case "host_end":
+                toast("管理员已结束会议");
+                finish();
+                return;
+            default:
+                return;
+        }
+        sendState();
+        refresh();
+    }
+
+    private void command(String id, String type) {
+        try {
+            String text = new JSONObject().put("type", type).toString();
+            if (id == null) client.broadcast(text);
+            else client.sendTo(id, text);
+        } catch (JSONException ignored) {
+        }
+    }
+
+    private void manage(Participant p) {
+        String[] actions = {"将其静音", "关闭其摄像头", "移出会议"};
+        String[] types = {"host_mute", "host_cam_off", "host_remove"};
+        new AlertDialog.Builder(this)
+                .setTitle(p.name)
+                .setItems(actions, (d, which) -> command(p.id, types[which]))
+                .show();
     }
 
     private void appendChat(String name, String text) {
@@ -242,6 +300,7 @@ public class MeetingActivity extends Activity {
             sendState();
             refresh();
         });
+        findViewById(R.id.btnAssist).setOnClickListener(v -> assist.pick());
         findViewById(R.id.btnFlip).setOnClickListener(v -> client.switchCamera());
         findViewById(R.id.btnSpeaker).setOnClickListener(v -> {
             speaker = !speaker;
@@ -281,6 +340,23 @@ public class MeetingActivity extends Activity {
         badge(R.id.btnChatBadge, unread);
         ((TextView) findViewById(R.id.btnMembersText)).setText("成员(" + members.size() + ")");
         layoutGrid();
+        updateStage();
+    }
+
+    /** 没有任何人开视频时换成圆球头像。 */
+    private void updateStage() {
+        boolean video = false;
+        List<String> names = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+        for (Participant p : members.values()) {
+            video |= p.cam;
+            names.add(p.name);
+            labels.add((p.mic ? "" : "🔇 ") + p.name + (p == me ? "（我）" : "") + (p.host ? " ·管理员" : "") + p.status);
+        }
+        AvatarStage stage = findViewById(R.id.stage);
+        stage.show(names, labels);
+        stage.setVisibility(video ? View.GONE : View.VISIBLE);
+        grid.setVisibility(video ? View.VISIBLE : View.INVISIBLE);
     }
 
     private void tool(int iconId, int textId, int image, String label, boolean on) {
@@ -338,7 +414,10 @@ public class MeetingActivity extends Activity {
     @Override
     public void onConfigurationChanged(Configuration config) {
         super.onConfigurationChanged(config);
-        if (client != null) refresh();
+        if (client != null) {
+            refresh();
+            assist.onRotate();
+        }
     }
 
     private void showChat() {
@@ -405,7 +484,8 @@ public class MeetingActivity extends Activity {
             LinearLayout row = new LinearLayout(this);
             row.setGravity(Gravity.CENTER_VERTICAL);
             TextView name = new TextView(this);
-            name.setText(p.name + (p == me ? "（我）" : "") + p.status);
+            name.setText(p.name + (p == me ? "（我）" : "") + (p.host ? " ·管理员" : "") + p.status);
+            if (me.host && p != me) row.setOnClickListener(v -> manage(p));
             name.setTextColor(Color.rgb(29, 33, 41));
             name.setTextSize(15);
             row.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
@@ -415,6 +495,12 @@ public class MeetingActivity extends Activity {
         }
         ScrollView scroll = new ScrollView(this);
         scroll.addView(list);
+        if (me.host) {
+            Button muteAll = new Button(this);
+            muteAll.setText("全员静音（点成员可单独管理）");
+            muteAll.setOnClickListener(v -> command(null, "host_mute"));
+            list.addView(muteAll);
+        }
         Sheet.create(this, "成员（" + members.size() + "）", scroll).show();
     }
 
@@ -442,8 +528,15 @@ public class MeetingActivity extends Activity {
     };
 
     private void confirmLeave() {
-        new AlertDialog.Builder(this)
-                .setMessage("确定离开会议吗？")
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        if (me.host) {
+            builder.setNeutralButton("结束会议", (d, w) -> {
+                command(null, "host_end");
+                // 给指令留出发送时间
+                ui.postDelayed(this::finish, 500);
+            });
+        }
+        builder.setMessage("确定离开会议吗？")
                 .setPositiveButton("离开", (d, w) -> finish())
                 .setNegativeButton("取消", null)
                 .show();
@@ -459,7 +552,20 @@ public class MeetingActivity extends Activity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (assist != null) assist.onResume();
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request == RemoteAssist.REQ_SCREEN && assist != null) assist.onScreenResult(result, data);
+    }
+
+    @Override
     protected void onDestroy() {
+        if (assist != null && client != null) assist.stop();
         ui.removeCallbacksAndMessages(null);
         stopService(new Intent(this, MeetingService.class));
         for (Participant p : members.values()) {

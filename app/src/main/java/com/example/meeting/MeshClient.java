@@ -1,6 +1,8 @@
 package com.example.meeting;
 
 import android.content.Context;
+import android.content.Intent;
+import android.media.projection.MediaProjection;
 import android.os.Handler;
 import android.os.Looper;
 
@@ -52,6 +54,11 @@ final class MeshClient implements Signaling.Listener {
     private AudioTrack audioTrack;
     private boolean capturing;
     private boolean closed;
+    private ScreenCapturerAndroid screenCapturer;
+    private SurfaceTextureHelper screenHelper;
+    private VideoSource screenSource;
+    private VideoTrack screenTrack;
+    private String screenPeer;
 
     MeshClient(Context context, String room, Listener listener) {
         this.context = context;
@@ -132,6 +139,59 @@ final class MeshClient implements Signaling.Listener {
             }
         }
         return ok;
+    }
+
+    boolean sendTo(String id, String text) {
+        Peer peer = peers.get(id);
+        return peer != null && peer.channel.state() == DataChannel.State.OPEN
+                && peer.channel.send(new DataChannel.Buffer(
+                        ByteBuffer.wrap(text.getBytes(StandardCharsets.UTF_8)), false));
+    }
+
+    // ---------- 屏幕共享：只发给指定的一位成员 ----------
+
+    void startScreen(String id, Intent permission, MediaProjection.Callback callback, int width, int height) {
+        stopScreen();
+        Peer peer = peers.get(id);
+        if (peer == null) throw new IllegalStateException("成员已离开");
+        screenCapturer = new ScreenCapturerAndroid(permission, callback);
+        screenHelper = SurfaceTextureHelper.create("screen", eglContext());
+        screenSource = factory.createVideoSource(true);
+        screenCapturer.initialize(screenHelper, context, screenSource.getCapturerObserver());
+        screenCapturer.startCapture(width, height, 15);
+        screenTrack = factory.createVideoTrack("screen", screenSource);
+        screenPeer = id;
+        peer.videoSender.setTrack(screenTrack, false);
+        setBitrate(peer.videoSender, 1_500_000);
+    }
+
+    void resizeScreen(int width, int height) {
+        if (screenCapturer != null) screenCapturer.changeCaptureFormat(width, height, 15);
+    }
+
+    void stopScreen() {
+        if (screenCapturer == null) return;
+        Peer peer = screenPeer == null ? null : peers.get(screenPeer);
+        if (peer != null) {
+            peer.videoSender.setTrack(videoTrack, false);
+            setBitrate(peer.videoSender, 400_000);
+        }
+        screenCapturer.stopCapture();
+        screenCapturer.dispose();
+        screenCapturer = null;
+        screenHelper.dispose();
+        if (screenTrack != null) screenTrack.dispose();
+        screenTrack = null;
+        screenSource.dispose();
+        screenPeer = null;
+    }
+
+    private static void setBitrate(RtpSender sender, int bitsPerSecond) {
+        RtpParameters parameters = sender.getParameters();
+        for (RtpParameters.Encoding encoding : parameters.encodings) {
+            encoding.maxBitrateBps = bitsPerSecond;
+        }
+        sender.setParameters(parameters);
     }
 
     // ---------- 信令 ----------
@@ -245,12 +305,8 @@ final class MeshClient implements Signaling.Listener {
         peer.channel = peer.connection.createDataChannel("app", init);
         peer.channel.registerObserver(peer.channelObserver);
         peer.connection.addTrack(audioTrack);
-        RtpSender sender = peer.connection.addTrack(videoTrack);
-        RtpParameters parameters = sender.getParameters();
-        for (RtpParameters.Encoding encoding : parameters.encodings) {
-            encoding.maxBitrateBps = 400_000;
-        }
-        sender.setParameters(parameters);
+        peer.videoSender = peer.connection.addTrack(videoTrack);
+        setBitrate(peer.videoSender, 400_000);
 
         peers.put(id, peer);
         listener.onPeerJoined(id);
@@ -323,6 +379,7 @@ final class MeshClient implements Signaling.Listener {
 
     void close() {
         closed = true;
+        stopScreen();
         signaling.close();
         for (Peer peer : peers.values()) peer.dispose();
         peers.clear();
@@ -350,6 +407,7 @@ final class MeshClient implements Signaling.Listener {
         final List<IceCandidate> pending = new ArrayList<>();
         PeerConnection connection;
         DataChannel channel;
+        RtpSender videoSender;
         boolean hasRemote;
         private boolean restarted;
 

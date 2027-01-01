@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:background="@color/dark">
+    android:orientation="vertical" android:background="@drawable/bg_meeting">
 
     <RelativeLayout android:layout_width="match_parent" android:layout_height="60dp"
-        android:background="@color/bar" android:paddingStart="8dp" android:paddingEnd="12dp">
+        android:layout_margin="8dp" android:background="@drawable/bg_dock" android:paddingStart="8dp" android:paddingEnd="12dp">
         <ImageView android:id="@+id/btnSpeaker"
             android:layout_width="44dp" android:layout_height="44dp" android:padding="10dp"
             android:layout_centerVertical="true" android:src="@drawable/ic_speaker"
@@ -25,12 +25,17 @@
             android:textColor="#FFFFFF" android:textSize="13sp" />
     </RelativeLayout>
 
-    <LinearLayout android:id="@+id/grid"
-        android:layout_width="match_parent" android:layout_height="0dp"
-        android:layout_weight="1" android:orientation="vertical" android:padding="2dp" />
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <LinearLayout android:id="@+id/grid"
+            android:layout_width="match_parent" android:layout_height="match_parent"
+            android:orientation="vertical" android:padding="2dp" />
+        <com.example.meeting.AvatarStage android:id="@+id/stage"
+            android:layout_width="match_parent" android:layout_height="match_parent" />
+    </FrameLayout>
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="68dp"
-        android:background="@color/bar">
+        android:layout_margin="8dp" android:paddingStart="4dp" android:paddingEnd="4dp"
+        android:background="@drawable/bg_dock">
         <LinearLayout android:id="@+id/btnMic" style="@style/Tool">
             <ImageView android:id="@+id/btnMicIcon" style="@style/ToolIcon" android:src="@drawable/ic_mic" />
             <TextView android:id="@+id/btnMicText" style="@style/ToolText" android:text="静音" />
@@ -62,6 +67,10 @@
                     android:textColor="#FFFFFF" android:textSize="10sp" android:visibility="gone" />
             </FrameLayout>
             <TextView android:id="@+id/btnChatText" style="@style/ToolText" android:text="聊天" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/btnAssist" style="@style/Tool">
+            <ImageView style="@style/ToolIcon" android:src="@drawable/ic_assist" />
+            <TextView style="@style/ToolText" android:text="协助" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

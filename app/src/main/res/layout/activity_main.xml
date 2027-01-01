@@ -65,5 +65,8 @@
                 android:stateListAnimator="@null" android:text="加入会议"
                 android:textColor="#FFFFFF" android:textSize="16sp" />
         </LinearLayout>
+        <TextView android:id="@+id/btnDisclaimer"
+            android:layout_width="match_parent" android:layout_height="48dp"
+            android:gravity="center" android:text="免责声明" android:textColor="#4E5969" android:textSize="13sp" />
     </LinearLayout>
 </ScrollView>
