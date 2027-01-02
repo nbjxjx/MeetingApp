@@ -28,7 +28,7 @@ final class VideoTile extends FrameLayout {
         addView(video, new LayoutParams(-1, -1, Gravity.CENTER));
 
         cover = new FrameLayout(context);
-        cover.setBackgroundColor(Color.rgb(38, 41, 48));
+        cover.setBackgroundColor(Color.rgb(13, 14, 18));
         addView(cover, new LayoutParams(-1, -1));
 
         placeholder = new TextView(context);
@@ -37,7 +37,8 @@ final class VideoTile extends FrameLayout {
         placeholder.setTextSize(28);
         GradientDrawable circle = new GradientDrawable();
         circle.setShape(GradientDrawable.OVAL);
-        circle.setColor(Color.rgb(22, 119, 255));
+        circle.setColor(Color.rgb(34, 37, 47));
+        circle.setStroke(2, Color.argb(150, 130, 140, 162));
         placeholder.setBackground(circle);
         int size = Math.round(72 * context.getResources().getDisplayMetrics().density);
         cover.addView(placeholder, new LayoutParams(size, size, Gravity.CENTER));

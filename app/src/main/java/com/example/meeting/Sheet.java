@@ -22,7 +22,7 @@ final class Sheet {
 
         TextView heading = new TextView(activity);
         heading.setText(title);
-        heading.setTextColor(Color.rgb(29, 33, 41));
+        heading.setTextColor(Color.rgb(245, 246, 248));
         heading.setTextSize(17);
         heading.setGravity(Gravity.CENTER);
         heading.setPadding(0, 0, 0, pad);

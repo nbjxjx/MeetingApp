@@ -316,7 +316,7 @@ public class MeetingActivity extends Activity {
         TextView bubble = new TextView(this);
         bubble.setText(message[1]);
         bubble.setTextSize(15);
-        bubble.setTextColor(mine ? Color.WHITE : Color.rgb(29, 33, 41));
+        bubble.setTextColor(mine ? Color.rgb(8, 9, 12) : Color.rgb(245, 246, 248));
         bubble.setBackgroundResource(mine ? R.drawable.bg_bubble_me : R.drawable.bg_bubble);
         bubble.setPadding(Sheet.dp(this, 12), Sheet.dp(this, 8), Sheet.dp(this, 12), Sheet.dp(this, 8));
         bubble.setMaxWidth(getResources().getDisplayMetrics().widthPixels * 3 / 4);
@@ -479,7 +479,7 @@ public class MeetingActivity extends Activity {
         EditText input = new EditText(this);
         input.setHint("说点什么…");
         input.setMaxLines(3);
-        input.setTextColor(Color.rgb(29, 33, 41));
+        input.setTextColor(Color.rgb(245, 246, 248));
         input.setHintTextColor(Color.GRAY);
         input.setBackgroundResource(R.drawable.bg_input);
         input.setPadding(Sheet.dp(this, 14), Sheet.dp(this, 10), Sheet.dp(this, 14), Sheet.dp(this, 10));
@@ -487,7 +487,7 @@ public class MeetingActivity extends Activity {
         bar.addView(input, new LinearLayout.LayoutParams(0, -2, 1));
         Button send = new Button(this);
         send.setText("发送");
-        send.setTextColor(Color.WHITE);
+        send.setTextColor(Color.rgb(8, 9, 12));
         send.setBackgroundResource(R.drawable.bg_primary);
         LinearLayout.LayoutParams sendParams = new LinearLayout.LayoutParams(Sheet.dp(this, 72), Sheet.dp(this, 42));
         sendParams.setMarginStart(Sheet.dp(this, 8));
@@ -525,7 +525,7 @@ public class MeetingActivity extends Activity {
             TextView name = new TextView(this);
             name.setText(p.name + (p == me ? "（我）" : "") + (p.host ? " ·管理员" : "") + p.status);
             if (me.host && p != me) row.setOnClickListener(v -> manage(p));
-            name.setTextColor(Color.rgb(29, 33, 41));
+            name.setTextColor(Color.rgb(245, 246, 248));
             name.setTextSize(15);
             row.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
             row.addView(stateIcon(p.mic ? R.drawable.ic_mic : R.drawable.ic_mic_off, p.mic));
